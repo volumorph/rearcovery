@@ -13,6 +13,7 @@ var state = {
   seedIterations: null,// итерации KDF для seed-ключа (хранятся в блобе)
   seedPending: null,   // {phrase, ask} — временное состояние настройки seed
   vault: null,         // расшифрованные данные {version, accounts}
+  saveFailed: false,   // последняя запись в localStorage не прошла
   tab: 'accounts',
   currentAccountId: null,
   revealedIds: new Set(),

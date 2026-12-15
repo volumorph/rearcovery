@@ -169,8 +169,15 @@ function applyImport(text, fileName){
   var name = fileName || $('import-file-name').textContent || ('Импорт ' + new Date().toLocaleDateString());
   name = name.replace(/\.json$/i, '');
   // единое имя: отображается в списке и задаёт имя файла при экспорте
-  state.vaults.push({ id: uid(), name: name, blob: blob, updatedAt: Date.now(), lastExportAt: null });
-  saveVaults(state.vaults);
+  var entry = { id: uid(), name: name, blob: blob, updatedAt: Date.now(), lastExportAt: null };
+  state.vaults.push(entry);
+  if(!saveVaults(state.vaults)){
+    // не оставляем в списке то, чего нет в хранилище: после перезагрузки оно
+    // исчезло бы без объяснений
+    state.vaults = state.vaults.filter(function(x){ return x.id !== entry.id; });
+    err.textContent = 'Браузер не даёт записать данные (хранилище заполнено или заблокировано). Импорт отменён, ничего не добавлено.';
+    return;
+  }
   state.selectedVaultId = state.vaults[state.vaults.length - 1].id;
   closeModal('modal-import');
   lock();

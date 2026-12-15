@@ -113,8 +113,19 @@ function loadVaults(){
     return arr.filter(function(v){ return v && typeof v.id === 'string' && validBlob(v.blob); });
   }catch(e){ return []; }
 }
+/* true — запись действительно прошла. Если нет, интерфейс обязан сказать это
+ * вслух: «Сохранено ✓» при неудавшейся записи — молчаливая потеря данных
+ * (хранилище заполнено, приватный режим, запрет данных сайта). */
 function saveVaults(vaults){
-  try{ localStorage.setItem(LS_VAULTS, JSON.stringify(vaults)); }catch(e){}
+  try{
+    localStorage.setItem(LS_VAULTS, JSON.stringify(vaults));
+    state.saveFailed = false;
+    return true;
+  }catch(e){
+    state.saveFailed = true;
+    showSaveError();
+    return false;
+  }
 }
 function migrateLegacy(){
   try{
@@ -137,10 +148,30 @@ function scheduleSave(){
   setStatus('Сохранение…');
   clearTimeout(saveTimer);
   saveTimer = setTimeout(function(){
-    saveBlob().then(function(){ setStatus('Сохранено ✓ ' + nowTime()); refreshBackupStatus(); });
+    saveBlob().then(function(){
+      if(state.saveFailed){ showSaveError(); return; }   // не перекрывать отказ зелёной галочкой
+      setStatus('Сохранено ✓ ' + nowTime());
+      refreshBackupStatus();
+    });
   }, 250);
 }
-function setStatus(t){ $('save-status').textContent = t; }
+function setStatus(t){
+  var el = $('save-status');
+  if(!el) return;
+  el.textContent = t;
+  el.classList.remove('save-err');
+}
+/* Держится, пока запись не пройдёт: пользователь должен увидеть отказ, а не
+ * односекундное сообщение, которое сменится «Сохранено ✓». */
+function showSaveError(){
+  var el = $('save-status');
+  if(!el) return;
+  el.textContent = '⚠️ НЕ сохранено: браузер не даёт записать. Сделайте бэкап файлом.';
+  el.classList.add('save-err');
+  el.title = 'Данные остались в памяти этой вкладки, но записать их в хранилище браузера '
+    + 'не удалось. Причины: хранилище заполнено, включён приватный режим, данные сайта '
+    + 'заблокированы расширением или политикой. Пока запись не пройдёт — экспортируйте бэкап файлом.';
+}
 
 function saveBlob(){
   if(!state.key || !state.vault) return Promise.resolve();
@@ -157,8 +188,9 @@ function saveBlob(){
       // (пересохранение без правок) ложно помечала бы бэкап устаревшим
       if(state.dirty) entry.updatedAt = Date.now();
     }
-    state.dirty = false;
-    saveVaults(state.vaults);
+    // если запись не прошла, изменения остаются несохранёнными: иначе
+    // «есть несохранённое» сбросится и индикаторы начнут врать
+    state.dirty = !saveVaults(state.vaults);
   });
 }
 
