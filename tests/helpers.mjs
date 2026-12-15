@@ -79,7 +79,12 @@ function makeDocument() {
   };
 }
 
-export function loadApp() {
+// fastKdf: подменить число итераций PBKDF2 на крошечное ДО вызова кода
+// приложения. Формат блоба хранит iterations/seedIterations в самом файле, а
+// логика всегда читает их из блоба, поэтому тесты остаются честными: проверяется
+// код, а не терпение. Настоящие значения (1200000 / 600000) стерегутся
+// отдельным assert в crypto.test.mjs.
+export function loadApp(opts = {}) {
   const storage = makeStorage();
   const doc = makeDocument();
   // vm-контекст получает собственные ECMAScript-интринсики (Object/JSON/Math/
@@ -116,6 +121,10 @@ export function loadApp() {
   own('window', sandbox);
   vm.createContext(sandbox);
   vm.runInContext(SCRIPT, sandbox, { filename: 'password-guide.html (script)' });
+  if (opts.fastKdf) {
+    sandbox.KDF_ITERATIONS = 1000;
+    sandbox.SEED_KDF_ITERATIONS = 1000;
+  }
   return { sandbox, storage, doc };
 }
 

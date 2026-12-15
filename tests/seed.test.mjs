@@ -41,7 +41,7 @@ async function enableSeed(sandbox, doc, pass) {
 }
 
 test('seed: генерация — 12 слов из словаря, разные фразы, валидность', async () => {
-  const { sandbox } = loadApp();
+  const { sandbox } = loadApp({ fastKdf: true });
   const phrase = await sandbox.generateSeedPhrase();
   const ws = phrase.split(' ');
   assert.equal(ws.length, 12);
@@ -55,7 +55,7 @@ test('seed: генерация — 12 слов из словаря, разные
 });
 
 test('seed: валидация отклоняет битые фразы', async () => {
-  const { sandbox } = loadApp();
+  const { sandbox } = loadApp({ fastKdf: true });
   const phrase = await sandbox.generateSeedPhrase();
   const ws = phrase.split(' ');
   const list = sandbox.seedWords();
@@ -84,7 +84,7 @@ test('seed: валидация отклоняет битые фразы', async 
 });
 
 test('vaultIsV2: формат выводится из блоба/seedWrap, а не из глобального флага', () => {
-  const { sandbox } = loadApp();
+  const { sandbox } = loadApp({ fastKdf: true });
   sandbox.state.blob = { ekPass: 'x' }; sandbox.state.seedWrap = null;
   assert.equal(sandbox.vaultIsV2(), true, 'ekPass → v2');
   sandbox.state.blob = {}; sandbox.state.seedWrap = null;
@@ -96,7 +96,7 @@ test('vaultIsV2: формат выводится из блоба/seedWrap, а н
 });
 
 test('seed: вкл → выкл → снова вкл работает и перешифровка не падает', async () => {
-  const { sandbox, doc } = loadApp();
+  const { sandbox, doc } = loadApp({ fastKdf: true });
   sandbox.event = {};
   await setupV1Vault(sandbox, 'мастер');
 
@@ -122,7 +122,7 @@ test('seed: вкл → выкл → снова вкл работает и пер
 });
 
 test('seed: новое хранилище после «грязной» v2-сессии (остатки состояния не ломают)', async () => {
-  const { sandbox, doc } = loadApp();
+  const { sandbox, doc } = loadApp({ fastKdf: true });
   sandbox.event = {};
   await setupV1Vault(sandbox, 'мастер');
   // имитируем хвост v2-сессии: остатки seed-состояния в памяти + производный
@@ -154,7 +154,7 @@ test('seed: новое хранилище после «грязной» v2-се�
 });
 
 test('seed: включение (v1→v2), смена пароля и укрепление не ломают восстановление', async () => {
-  const { sandbox, doc } = loadApp();
+  const { sandbox, doc } = loadApp({ fastKdf: true });
   sandbox.event = {};
   await setupV1Vault(sandbox, 'мастер');
   assert.equal(sandbox.state.vaults[0].blob.version, 1); // без seed — старый формат
@@ -192,7 +192,7 @@ test('seed: включение (v1→v2), смена пароля и укреп�
 });
 
 test('seed: восстановление доступа по фразе без знания пароля', async () => {
-  const { sandbox, doc } = loadApp();
+  const { sandbox, doc } = loadApp({ fastKdf: true });
   sandbox.event = {};
   await setupV1Vault(sandbox, 'мастер');
   const phrase = await enableSeed(sandbox, doc, 'мастер');
@@ -218,7 +218,7 @@ test('seed: восстановление доступа по фразе без �
 });
 
 test('seed: неверная фраза не восстанавливает доступ', async () => {
-  const { sandbox, doc } = loadApp();
+  const { sandbox, doc } = loadApp({ fastKdf: true });
   sandbox.event = {};
   await setupV1Vault(sandbox, 'мастер');
   const phrase = await enableSeed(sandbox, doc, 'мастер');
@@ -245,7 +245,7 @@ test('seed: неверная фраза не восстанавливает до
 });
 
 test('seed: отключение — фраза больше не открывает хранилище', async () => {
-  const { sandbox, doc } = loadApp();
+  const { sandbox, doc } = loadApp({ fastKdf: true });
   sandbox.event = {};
   await setupV1Vault(sandbox, 'мастер');
   const phrase = await enableSeed(sandbox, doc, 'мастер');
@@ -270,7 +270,7 @@ test('seed: отключение — фраза больше не открыва
 });
 
 test('seed: ссылка и предупреждение на экране входа зависят от ekSeed', () => {
-  const { sandbox, doc } = loadApp();
+  const { sandbox, doc } = loadApp({ fastKdf: true });
   sandbox.state.vaults = [
     { id: 'with', name: 'A', blob: { ekSeed: 'x' } },
     { id: 'without', name: 'B', blob: {} },
@@ -292,7 +292,7 @@ test('seed: ссылка и предупреждение на экране вх�
 });
 
 test('seed: копирование фразы — с подтверждением, секретом и автоочисткой', async () => {
-  const { sandbox, doc } = loadApp();
+  const { sandbox, doc } = loadApp({ fastKdf: true });
   let written = '';
   sandbox.navigator.clipboard = {
     writeText(t) { written = String(t); return Promise.resolve(); },
@@ -324,7 +324,7 @@ test('seed: копирование фразы — с подтверждение�
 });
 
 test('seed: проверка слов — подписи полей соответствуют проверяемым словам', async () => {
-  const { sandbox, doc } = loadApp();
+  const { sandbox, doc } = loadApp({ fastKdf: true });
   sandbox.event = {};
   await setupV1Vault(sandbox, 'мастер');
 
@@ -351,7 +351,7 @@ test('seed: проверка слов — подписи полей соотве
 });
 
 test('seed: предупреждение в панели «Путеводитель» следует за состоянием seed', () => {
-  const { sandbox, doc } = loadApp();
+  const { sandbox, doc } = loadApp({ fastKdf: true });
   sandbox.state.seedWrap = null;
   sandbox.updateGuideSeedWarn();
   assert.equal(doc.el('guide-seed-warn').classList.contains('hidden'), false, 'видно при выключенном seed');
